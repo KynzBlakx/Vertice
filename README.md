@@ -5,12 +5,13 @@ App de controle financeiro pessoal que roda no navegador e sincroniza dados na n
 ## Recursos
 
 - Receitas e despesas com data, valor, categoria, forma de pagamento e observações
-- Compras no cartão de crédito separadas das demais despesas
+- Compras no cartão de crédito separadas das demais despesas e com tela própria
+- Status de pago/pendente em todas as despesas, sem alterar os totais
 - Compras parceladas com acompanhamento de parcela atual e total
 - Assinaturas e contas recorrentes com início, fim opcional e geração automática mensal
 - Categorias personalizáveis (nome, emoji e cor)
 - Orçamento total e por categoria, com barras de progresso
-- Visão geral com saldo do mês, saldo acumulado, taxa de poupança e gráficos
+- Visão geral com saldo do mês, taxa de poupança e gráficos
 - Relatórios por categoria, evolução de 12 meses e resumo anual
 - Busca, filtros e exportação CSV
 - Backup/restauração em JSON
@@ -23,8 +24,9 @@ App de controle financeiro pessoal que roda no navegador e sincroniza dados na n
 ## Cartão, parcelas e assinaturas
 
 - **Forma de pagamento:** cada lançamento pode ser marcado como dinheiro, débito, crédito, PIX, transferência ou outro.
-- **Cartão de crédito:** o painel mostra o total gasto no crédito no mês, separado das demais despesas. Use o filtro **Cartão de crédito** em Lançamentos para ver apenas essas compras.
-- **Parcelas:** ao lançar uma compra parcelada, o app cria automaticamente uma entrada por mês com o marcador `(1/3)`, `(2/3)` etc. O filtro **Parceladas** isola essas compras.
+- **Cartão de crédito:** a seção **Cartão de crédito** na barra lateral permite cadastrar cada compra separadamente. Os valores continuam aparecendo na visão geral e em Lançamentos. Use o filtro **Cartão de crédito** em Lançamentos para ver apenas essas compras.
+- **Pago/pendente:** toda despesa pode ser marcada como paga, inclusive no cartão. O status serve para controle e não altera os totais do mês.
+- **Parcelas:** ao lançar uma compra parcelada, o app cria automaticamente uma entrada por mês com o marcador `(1/3)`, `(2/3)` etc. O filtro **Parceladas** isola essas compras, e cada parcela pode ser marcada como paga individualmente.
 - **Assinaturas:** cadastre contas recorrentes em **Assinaturas** com valor mensal, dia do mês, início e fim opcional. Os lançamentos são gerados a partir do mês de início, sem retroatividade.
 
 ## Como abrir

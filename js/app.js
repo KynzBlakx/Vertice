@@ -19,7 +19,7 @@
   const ui = {
     view: 'dashboard',
     month: Store.smartMonthKey(),
-    txFilter: { search: '', type: 'all', category: 'all', payment: 'all', installments: 'all' }
+    txFilter: { search: '', type: 'all', category: 'all', payment: 'all', installments: 'all', paid: 'all' }
   };
 
   let modalOnClose = null;
@@ -234,6 +234,7 @@
     const titles = {
       dashboard: I18n.t('nav.dashboard'),
       transactions: I18n.t('nav.transactions'),
+      credit: I18n.t('nav.credit'),
       budget: I18n.t('nav.budget'),
       subscriptions: I18n.t('nav.subscriptions'),
       reports: I18n.t('nav.reports'),
@@ -242,6 +243,7 @@
     const subs = {
       dashboard: I18n.t('dash.monthly_sub', [monthName(ui.month, true)]),
       transactions: I18n.t('msg.transactions_sub', [monthName(ui.month, true)]),
+      credit: `${I18n.t('credit.title')} · ${monthName(ui.month, true)}`,
       budget: I18n.t('budget.title') + ' ' + monthName(ui.month, true),
       subscriptions: I18n.t('sub.title'),
       reports: I18n.t('report.monthly') + ' ' + monthName(ui.month, true),
@@ -266,6 +268,7 @@
     if (!root) return;
     if (ui.view === 'dashboard') renderDashboard(root);
     else if (ui.view === 'transactions') renderTransactions(root);
+    else if (ui.view === 'credit') renderCredit(root);
     else if (ui.view === 'budget') renderBudget(root);
     else if (ui.view === 'subscriptions') renderSubscriptions(root);
     else if (ui.view === 'reports') renderReports(root);
@@ -294,11 +297,12 @@
     const sign = t.type === 'receita' ? '+' : '−';
     const pm = t.paymentMethod && t.paymentMethod !== 'outro' ? PAYMENT_SHORT[t.paymentMethod] : '';
     const inst = t.installment ? ` (${t.installment.current}/${t.installment.total})` : '';
+    const status = t.type === 'despesa' ? `<span class="status-text ${t.paid ? 'paid' : 'pending'}">${t.paid ? I18n.t('status.paid') : I18n.t('status.pending')}</span>` : '';
     return `<button class="tx-row" type="button" data-tx-edit="${esc(t.id)}">
       <span class="tx-avatar">${esc(cat.icon)}</span>
       <span class="tx-main">
         <span class="tx-desc">${esc(t.description)}</span>
-        <span class="tx-meta">${dateShort(t.date)}<i class="dot-sep"></i>${esc(cat.name)}${pm ? `<i class="dot-sep"></i>${esc(pm)}` : ''}${inst}</span>
+        <span class="tx-meta">${dateShort(t.date)}<i class="dot-sep"></i>${esc(cat.name)}${pm ? `<i class="dot-sep"></i>${esc(pm)}` : ''}${inst}${status ? `<i class="dot-sep"></i>${status}` : ''}</span>
       </span>
       <span class="tx-amount ${t.type === 'receita' ? 'income' : 'expense'}">${sign} ${money(t.amount)}</span>
     </button>`;
@@ -308,6 +312,11 @@
     if (item.pct > 100) return 'red';
     if (item.pct >= 80) return 'amber';
     return 'green';
+  }
+  function statusBadge(t) {
+    if (t.type !== 'despesa') return '<span class="muted">—</span>';
+    const label = t.paid ? I18n.t('status.paid') : I18n.t('status.pending');
+    return `<button class="status-badge ${t.paid ? 'paid' : 'pending'}" type="button" data-paid="${esc(t.id)}" title="${t.paid ? 'Marcar como pendente' : 'Marcar como paga'}">${icon(t.paid ? 'check' : 'clock')}${label}</button>`;
   }
 
   function creditSummary(list) {
@@ -337,7 +346,6 @@
   function renderDashboard(root) {
     const state = Store.get();
     const s = Store.getMonth(ui.month);
-    const total = Store.getTotalBalance();
     const budget = Store.getBudgetStatus(ui.month);
     const series = Store.getSeries(ui.month, 6);
     const budgetItems = budget.items.filter((i) => i.budget > 0);
@@ -368,15 +376,14 @@
       </div>`;
     }
 
-    html += `<div class="grid stats-grid">
+    html += `<div class="grid stats-grid stats-grid-3">
       ${statCard({ label: 'Saldo do mês', value: s.balance, icon: 'wallet', negative: s.balance < 0, foot: balanceFoot })}
       ${statCard({ label: 'Receitas', value: s.income, icon: 'trend-up', tone: 'green', foot: `Entradas de ${monthName(ui.month, true)}` })}
       ${statCard({ label: 'Despesas', value: s.expense, icon: 'trend-down', tone: 'red', foot: budgetFoot })}
-      ${statCard({ label: 'Saldo acumulado', value: total, icon: 'database', negative: total < 0, foot: 'Receitas menos despesas desde o início' })}
     </div>
 
     <div class="quick-stats">
-      <button class="quick-stat" type="button" data-go="transactions" data-go-payment="credito">
+      <button class="quick-stat" type="button" data-go="credit">
         <span class="quick-ico red">${icon('card')}</span>
         <span class="quick-info">
           <span class="quick-label">Cartão de crédito</span>
@@ -506,7 +513,8 @@
             type: 'all',
             category: 'all',
             payment: el.dataset.goPayment || 'all',
-            installments: el.dataset.goInstallments || 'all'
+            installments: el.dataset.goInstallments || 'all',
+            paid: 'all'
           };
         }
         setView(el.dataset.go);
@@ -534,6 +542,8 @@
       if (f.payment !== 'all' && (t.paymentMethod || 'outro') !== f.payment) return false;
       if (f.installments === 'yes' && !t.installment) return false;
       if (f.installments === 'no' && t.installment) return false;
+      if (f.paid === 'paid' && !(t.type === 'despesa' && t.paid)) return false;
+      if (f.paid === 'pending' && !(t.type === 'despesa' && !t.paid)) return false;
       if (search) {
         const cat = Store.categoryById(t.categoryId);
         const hay = `${t.description} ${t.notes} ${cat ? cat.name : ''}`.toLowerCase();
@@ -578,6 +588,11 @@
           <option value="yes" ${ui.txFilter.installments === 'yes' ? 'selected' : ''}>Parceladas</option>
           <option value="no" ${ui.txFilter.installments === 'no' ? 'selected' : ''}>À vista</option>
         </select>
+        <select class="select" id="tx-paid-filter" style="max-width:170px">
+          <option value="all">Todos os status</option>
+          <option value="pending" ${ui.txFilter.paid === 'pending' ? 'selected' : ''}>Pendentes</option>
+          <option value="paid" ${ui.txFilter.paid === 'paid' ? 'selected' : ''}>Pagas</option>
+        </select>
       </div>
       <div class="actions">
         <button class="btn btn-ghost" id="tx-export">${icon('download')}Exportar CSV</button>
@@ -592,10 +607,12 @@
     const catSelect = $('#tx-category');
     const paymentSelect = $('#tx-payment-filter');
     const instSelect = $('#tx-installment-filter');
+    const paidSelect = $('#tx-paid-filter');
     searchInput.value = ui.txFilter.search;
     catSelect.value = ui.txFilter.category;
     paymentSelect.value = ui.txFilter.payment;
     instSelect.value = ui.txFilter.installments;
+    paidSelect.value = ui.txFilter.paid;
 
     searchInput.addEventListener('input', (e) => {
       ui.txFilter.search = e.target.value;
@@ -622,6 +639,10 @@
       ui.txFilter.installments = e.target.value;
       renderTxList();
     });
+    paidSelect.addEventListener('change', (e) => {
+      ui.txFilter.paid = e.target.value;
+      renderTxList();
+    });
     $('#tx-new').onclick = () => openTransactionModal();
     $('#tx-export').onclick = () => {
       const list = filteredTransactions();
@@ -641,12 +662,14 @@
     const expense = list.filter((t) => t.type === 'despesa').reduce((a, b) => a + b.amount, 0);
     const credit = list.filter((t) => t.type === 'despesa' && t.paymentMethod === 'credito').reduce((a, b) => a + b.amount, 0);
     const installments = list.filter((t) => t.type === 'despesa' && t.installment).length;
+    const pending = list.filter((t) => t.type === 'despesa' && !t.paid).reduce((a, b) => a + b.amount, 0);
     summaryEl.innerHTML = `<div class="mini-stats">
       <span><strong>${list.length}</strong> lançamento(s)</span><span class="sep"></span>
       <span>Receitas <strong class="green">${money(income)}</strong></span>
       <span>Despesas <strong class="red">${money(expense)}</strong></span>
       <span>Saldo <strong>${money(income - expense)}</strong></span>
       ${credit > 0 ? `<span class="sep"></span><span>Cartão de crédito <strong class="red">${money(credit)}</strong></span>` : ''}
+      ${pending > 0 ? `<span>Pendente <strong class="amber">${money(pending)}</strong></span>` : ''}
       ${installments > 0 ? `<span><strong>${installments}</strong> parcela(s)</span>` : ''}
     </div>`;
 
@@ -676,6 +699,7 @@
         </td>
         <td><span class="chip"><i style="background:${esc(cat.color)}"></i>${esc(cat.name)}</span></td>
         <td>${payBadge}${instBadge}</td>
+        <td>${statusBadge(t)}</td>
         <td class="num"><span class="${t.type === 'receita' ? 'amount-income' : 'amount-expense'}">${t.type === 'receita' ? '+' : '−'} ${money(t.amount)}</span></td>
         <td class="actions-cell">
           <button class="icon-btn" data-edit="${esc(t.id)}" title="Editar">${icon('pencil')}</button>
@@ -684,13 +708,16 @@
       </tr>`;
     }).join('');
 
-    listEl.innerHTML = `<div class="table-wrap"><table class="table">
-      <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Pagamento</th><th class="num">Valor</th><th class="actions-cell"></th></tr></thead>
+    listEl.innerHTML = `<div class="table-wrap"><table class="table table-compact">
+      <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Pagamento</th><th>Status</th><th class="num">Valor</th><th class="actions-cell"></th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>`;
 
     listEl.querySelectorAll('[data-edit]').forEach((btn) => {
       btn.onclick = () => openTransactionModal(Store.getTransaction(btn.dataset.edit));
+    });
+    listEl.querySelectorAll('[data-paid]').forEach((btn) => {
+      btn.onclick = () => handleTogglePaid(btn.dataset.paid);
     });
     listEl.querySelectorAll('[data-del]').forEach((btn) => {
       btn.onclick = () => handleDeleteTransaction(btn.dataset.del);
@@ -711,9 +738,92 @@
     toast('Lançamento excluído.', 'success');
   }
 
-  function openTransactionModal(tx) {
+  function handleTogglePaid(id) {
+    const tx = Store.getTransaction(id);
+    if (!tx || tx.type !== 'despesa') return;
+    const paid = !tx.paid;
+    Store.updateTransaction(id, { paid });
+    toast(paid ? 'Despesa marcada como paga.' : 'Despesa marcada como pendente.', 'success', 2600);
+  }
+
+  function renderCredit(root) {
+    const s = Store.getMonth(ui.month);
+    const list = s.transactions.filter((t) => t.type === 'despesa' && t.paymentMethod === 'credito');
+    const total = list.reduce((a, b) => a + b.amount, 0);
+    const paidTotal = list.filter((t) => t.paid).reduce((a, b) => a + b.amount, 0);
+    const pendingTotal = list.filter((t) => !t.paid).reduce((a, b) => a + b.amount, 0);
+
+    const rows = list.map((t) => {
+      const cat = Store.categoryById(t.categoryId) || { name: 'Outros', icon: '📦', color: '#94a3b8' };
+      const inst = t.installment ? `<span class="installment-badge">${t.installment.current}/${t.installment.total}</span>` : '';
+      return `<tr>
+        <td class="date-cell">${dateBR(t.date)}</td>
+        <td class="desc-cell">
+          <div style="font-weight:550">${esc(t.description)}${inst}</div>
+          ${t.notes ? `<div class="muted" style="font-size:10.5px;margin-top:1px">${esc(t.notes)}</div>` : ''}
+        </td>
+        <td><span class="chip"><i style="background:${esc(cat.color)}"></i>${esc(cat.name)}</span></td>
+        <td>${statusBadge(t)}</td>
+        <td class="num"><span class="amount-expense">− ${money(t.amount)}</span></td>
+        <td class="actions-cell">
+          <button class="icon-btn" data-edit="${esc(t.id)}" title="Editar">${icon('pencil')}</button>
+          <button class="icon-btn danger" data-del="${esc(t.id)}" title="Excluir">${icon('trash')}</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    root.innerHTML = `<div class="page-actions">
+      <div class="filters">
+        <span class="muted" style="font-size:11.5px">Compras do mês separadas por compra e parcela.</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="credit-new">${icon('plus')}Nova compra</button>
+      </div>
+    </div>
+    <div class="mini-stats">
+      <span><strong>${list.length}</strong> compra(s)</span><span class="sep"></span>
+      <span>Total no cartão <strong class="red">${money(total)}</strong></span>
+      <span>Já pago <strong class="green">${money(paidTotal)}</strong></span>
+      <span>Pendente <strong class="amber">${money(pendingTotal)}</strong></span>
+    </div>
+    ${list.length ? `<div class="table-wrap"><table class="table table-compact">
+      <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Status</th><th class="num">Valor</th><th class="actions-cell"></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>` : emptyState('card', 'Nenhuma compra no cartão neste mês', 'Cadastre cada compra separadamente para acompanhar o que já foi pago e o que ainda falta.', `<button class="btn btn-primary btn-sm" id="credit-empty-new">${icon('plus')}Nova compra</button>`)}
+    <div class="note" style="margin-top:16px">${icon('info')}<span>As compras do cartão continuam aparecendo em Lançamentos e na visão geral. Marcar como paga muda apenas o controle de status, sem alterar os totais.</span></div>`;
+
+    const newBtn = $('#credit-new');
+    if (newBtn) newBtn.onclick = () => openCreditPurchaseModal();
+    const emptyNewBtn = $('#credit-empty-new');
+    if (emptyNewBtn) emptyNewBtn.onclick = () => openCreditPurchaseModal();
+    root.querySelectorAll('[data-edit]').forEach((btn) => {
+      btn.onclick = () => openTransactionModal(Store.getTransaction(btn.dataset.edit));
+    });
+    root.querySelectorAll('[data-paid]').forEach((btn) => {
+      btn.onclick = () => handleTogglePaid(btn.dataset.paid);
+    });
+    root.querySelectorAll('[data-del]').forEach((btn) => {
+      btn.onclick = () => handleDeleteTransaction(btn.dataset.del);
+    });
+  }
+
+  function openCreditPurchaseModal() {
+    openTransactionModal(null, {
+      type: 'despesa',
+      paymentMethod: 'credito',
+      lockType: true,
+      lockPayment: true,
+      title: 'Nova compra no cartão'
+    });
+  }
+
+  function openTransactionModal(tx, options) {
+    const opts = options || {};
     const editing = !!tx;
-    const initialType = tx ? tx.type : 'despesa';
+    const lockType = opts.lockType === true;
+    const lockPayment = opts.lockPayment === true;
+    const initialType = tx ? tx.type : (opts.type === 'receita' ? 'receita' : 'despesa');
+    const selectedPayment = opts.paymentMethod || (tx ? tx.paymentMethod : 'outro');
     const defaultDate = ui.month === Store.currentMonthKey() ? Store.todayISO() : `${ui.month}-01`;
     const date = tx ? tx.date : defaultDate;
     const catsFor = (type) => Store.get().categories.filter((c) => c.type === type);
@@ -721,35 +831,55 @@
       `<option value="${esc(c.id)}" ${c.id === selected ? 'selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`
     ).join('');
     const paymentOptions = [['dinheiro','Dinheiro'],['debito','Débito'],['credito','Crédito'],['pix','PIX'],['transferencia','Transferência'],['outro','Outro']].map(([v,l]) =>
-      `<option value="${v}" ${tx && tx.paymentMethod === v ? 'selected' : ''}>${l}</option>`
+      `<option value="${v}" ${selectedPayment === v ? 'selected' : ''}>${l}</option>`
     ).join('');
-
-    openModal({
-      title: editing ? 'Editar lançamento' : 'Novo lançamento',
-      body: `<form id="tx-form" class="form-grid" novalidate>
-        <div class="segmented">
+    const typeControl = lockType
+      ? `<input type="hidden" name="tx-type" value="${initialType}">`
+      : `<div class="segmented">
           <label>${icon('trend-up')}<input type="radio" name="tx-type" value="receita" ${initialType === 'receita' ? 'checked' : ''}>Receita</label>
           <label>${icon('trend-down')}<input type="radio" name="tx-type" value="despesa" ${initialType === 'despesa' ? 'checked' : ''}>Despesa</label>
-        </div>
+        </div>`;
+
+    openModal({
+      title: opts.title || (editing ? 'Editar lançamento' : 'Novo lançamento'),
+      body: `<form id="tx-form" class="form-grid" novalidate>
+        ${typeControl}
         <div class="field-row">
           <div class="field"><span>Valor <span class="muted">(por parcela, se parcelado)</span></span><div class="money-input"><span class="prefix">R$</span><input class="input" id="tx-amount" inputmode="decimal" placeholder="0,00" value="${tx ? String(tx.amount).replace('.', ',') : ''}" required></div></div>
           <div class="field"><span>Data</span><input class="input" type="date" id="tx-date" value="${esc(date)}" required></div>
         </div>
         <div class="field"><span>Descrição</span><input class="input" id="tx-desc" maxlength="120" placeholder="Ex.: Supermercado, salário..." value="${tx ? esc(tx.description) : ''}" required></div>
         <div class="field"><span>Categoria</span><select class="select" id="tx-cat">${catOptions(initialType, tx && tx.categoryId)}</select></div>
-        <div class="field"><span>Forma de pagamento</span><select class="select" id="tx-payment">${paymentOptions}</select></div>
+        <div class="field"><span>Forma de pagamento</span><select class="select" id="tx-payment" ${lockPayment ? 'disabled' : ''}>${paymentOptions}</select>${lockPayment ? '<small>Compra registrada no cartão de crédito.</small>' : ''}</div>
+        <div class="field" id="tx-paid-field" style="${initialType === 'despesa' ? '' : 'display:none'}">
+          <label class="check"><input type="checkbox" id="tx-paid" ${tx && tx.paid ? 'checked' : ''}> ${I18n.t('field.paid')}</label>
+          <small id="tx-paid-help">Marque quando a despesa já foi paga. O status não altera os totais.</small>
+        </div>
         <div class="field-row">
           <div class="field"><span>Parcelas <span class="muted">(${tx ? 'definido na criação' : 'opcional'})</span></span><input class="input" type="number" id="tx-installments" min="1" max="48" placeholder="1" value="${tx && tx.installment ? tx.installment.total : ''}" ${tx ? 'disabled title="O parcelamento é definido ao criar o lançamento"' : ''}></div>
           <div class="field"><span>Observações <span class="muted">(opcional)</span></span><textarea class="textarea" id="tx-notes" maxlength="500" placeholder="Alguma anotação...">${tx ? esc(tx.notes) : ''}</textarea></div>
         </div>
       </form>`,
-      foot: `<button class="btn btn-ghost" data-cancel>Cancelar</button><button class="btn btn-primary" id="tx-save">${editing ? 'Salvar alterações' : 'Adicionar lançamento'}</button>`,
+      foot: `<button class="btn btn-ghost" data-cancel>Cancelar</button><button class="btn btn-primary" id="tx-save">${editing ? 'Salvar alterações' : (lockPayment ? 'Adicionar compra' : 'Adicionar lançamento')}</button>`,
       onMount: (modal) => {
         const catSelect = modal.querySelector('#tx-cat');
         const amountInput = modal.querySelector('#tx-amount');
         const descInput = modal.querySelector('#tx-desc');
         const dateInput = modal.querySelector('#tx-date');
+        const paidInput = modal.querySelector('#tx-paid');
+        const paidField = modal.querySelector('#tx-paid-field');
+        const paidHelp = modal.querySelector('#tx-paid-help');
+        const instInput = modal.querySelector('#tx-installments');
         const typeInputs = modal.querySelectorAll('input[name="tx-type"]');
+        const syncPaidAvailability = () => {
+          if (!paidInput || !instInput || editing) return;
+          const multi = (Number(instInput.value) || 1) > 1;
+          paidInput.disabled = multi;
+          if (multi) paidInput.checked = false;
+          if (paidHelp) paidHelp.textContent = multi
+            ? 'Cada parcela pode ser marcada como paga individualmente depois.'
+            : 'Marque quando a despesa já foi paga. O status não altera os totais.';
+        };
         typeInputs.forEach((radio) => {
           radio.addEventListener('change', () => {
             const selectedType = modal.querySelector('input[name="tx-type"]:checked').value;
@@ -757,14 +887,19 @@
             const cats = catsFor(selectedType);
             catSelect.innerHTML = cats.map((c) => `<option value="${esc(c.id)}">${esc(c.icon)} ${esc(c.name)}</option>`).join('');
             if (cats.some((c) => c.id === current)) catSelect.value = current;
+            if (paidField) paidField.style.display = selectedType === 'despesa' ? '' : 'none';
+            if (selectedType !== 'despesa' && paidInput) paidInput.checked = false;
           });
         });
+        if (instInput) instInput.addEventListener('input', syncPaidAvailability);
+        syncPaidAvailability();
         modal.querySelector('[data-cancel]').onclick = () => closeModal();
         modal.querySelectorAll('input, select, textarea').forEach((el) => {
           el.addEventListener('input', () => el.classList.remove('is-invalid'));
         });
         const submit = () => {
-          const type = modal.querySelector('input[name="tx-type"]:checked').value;
+          const typeControlEl = modal.querySelector('input[name="tx-type"]:checked') || modal.querySelector('input[name="tx-type"][type="hidden"]');
+          const type = typeControlEl ? typeControlEl.value : initialType;
           const value = parseMoney(amountInput.value);
           const description = descInput.value.trim();
           const dateValue = dateInput.value;
@@ -793,7 +928,8 @@
             categoryId: catSelect.value,
             paymentMethod: modal.querySelector('#tx-payment').value,
             installment: installmentsCount > 1 ? { total: installmentsCount } : null,
-            notes: modal.querySelector('#tx-notes').value.trim()
+            notes: modal.querySelector('#tx-notes').value.trim(),
+            paid: type === 'despesa' && paidInput && !paidInput.disabled ? paidInput.checked : false
           };
           try {
             if (editing) Store.updateTransaction(tx.id, payload);
@@ -801,7 +937,7 @@
             ui.month = dateValue.slice(0, 7);
             modalOnClose = null;
             closeModal();
-            toast(editing ? 'Lançamento atualizado.' : installmentsCount > 1 ? `${installmentsCount} parcelas adicionadas.` : 'Lançamento adicionado.', 'success');
+            toast(editing ? 'Lançamento atualizado.' : installmentsCount > 1 ? `${installmentsCount} parcelas adicionadas.` : (lockPayment ? 'Compra adicionada ao cartão.' : 'Lançamento adicionado.'), 'success');
           } catch (err) {
             toast(err.message, 'error');
           }
@@ -1309,10 +1445,7 @@
     };
     $('#rep-print').onclick = () => window.print();
     const repCredit = $('[data-rep-credit]');
-    if (repCredit) repCredit.onclick = () => {
-      ui.txFilter = { search: '', type: 'all', category: 'all', payment: 'credito', installments: 'all' };
-      setView('transactions');
-    };
+    if (repCredit) repCredit.onclick = () => setView('credit');
   }
 
   /* ---------- configurações ---------- */
@@ -1476,7 +1609,7 @@ service cloud.firestore {
       </section>
 
       <section class="card settings-card">
-        <div class="card-head"><div><h2>Sobre</h2><p class="card-sub">Finanças Pessoais · versão 1.8</p></div></div>
+        <div class="card-head"><div><h2>Sobre</h2><p class="card-sub">Finanças Pessoais · versão 1.9</p></div></div>
         <dl class="kv">
           <dt>Lançamentos</dt><dd>${state.transactions.length}</dd>
           <dt>Assinaturas</dt><dd>${state.subscriptions.length}</dd>
@@ -1722,7 +1855,7 @@ service cloud.firestore {
     if (!(await backupBeforeReplace('antes-de-apagar'))) return;
     Store.clearAll();
     ui.month = Store.smartMonthKey();
-    ui.txFilter = { search: '', type: 'all', category: 'all', payment: 'all', installments: 'all' };
+    ui.txFilter = { search: '', type: 'all', category: 'all', payment: 'all', installments: 'all', paid: 'all' };
     toast('Dados locais apagados. Você pode começar de novo.', 'success');
     render();
   }
@@ -1942,6 +2075,7 @@ service cloud.firestore {
         const subs = {
           dashboard: 'dash.monthly_sub',
           transactions: 'msg.transactions_sub',
+          credit: 'credit.title',
           budget: 'budget.title',
           subscriptions: 'sub.title',
           reports: 'report.monthly',

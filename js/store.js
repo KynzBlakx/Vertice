@@ -137,6 +137,10 @@
         ? { current: Math.max(1, Math.min(t.installment.total, Number(t.installment.current) || 1)), total: Math.max(2, Number(t.installment.total) || 2) }
         : null;
       const subscriptionId = (typeof t.subscriptionId === 'string' && t.subscriptionId) ? t.subscriptionId.slice(0, 80) : null;
+      const paid = type === 'despesa' && t.paid === true;
+      const paidAt = paid
+        ? (typeof t.paidAt === 'string' && !isNaN(Date.parse(t.paidAt)) ? t.paidAt : created)
+        : null;
       transactions.push({
         id,
         type,
@@ -148,6 +152,8 @@
         paymentMethod,
         installment,
         subscriptionId,
+        paid,
+        paidAt,
         createdAt: created,
         updatedAt: typeof t.updatedAt === 'string' ? t.updatedAt : created
       });
@@ -296,6 +302,7 @@
     const paymentMethod = ['dinheiro', 'debito', 'credito', 'pix', 'transferencia', 'outro'].includes(data.paymentMethod) ? data.paymentMethod : 'outro';
     const baseDate = validDate(data.date) ? data.date : todayISO();
     const desc = String(data.description || '').trim().slice(0, 100) || 'Sem descrição';
+    const paid = type === 'despesa' && data.paid === true && installments === 1;
     for (let i = 0; i < installments; i++) {
       const monthKey = addMonths(baseDate.slice(0, 7), i);
       const day = Math.min(Number(baseDate.slice(8, 10)) || 1, daysInMonth(monthKey));
@@ -310,6 +317,8 @@
         notes: String(data.notes || '').trim().slice(0, 500),
         paymentMethod,
         installment: installments > 1 ? { current: i + 1, total: installments } : null,
+        paid,
+        paidAt: paid ? nowISO() : null,
         createdAt: nowISO(),
         updatedAt: nowISO()
       };
@@ -333,6 +342,14 @@
     if (patch.paymentMethod !== undefined) tx.paymentMethod = ['dinheiro', 'debito', 'credito', 'pix', 'transferencia', 'outro'].includes(patch.paymentMethod) ? patch.paymentMethod : tx.paymentMethod;
     tx.type = type;
     tx.categoryId = cat.id;
+    if (type === 'receita') {
+      tx.paid = false;
+      tx.paidAt = null;
+    } else if (patch.paid !== undefined) {
+      const paid = patch.paid === true;
+      tx.paid = paid;
+      tx.paidAt = paid ? (tx.paidAt || nowISO()) : null;
+    }
     tx.updatedAt = nowISO();
     save('local', true);
     return tx;
@@ -502,6 +519,8 @@
         paymentMethod: sub.paymentMethod,
         installment: null,
         subscriptionId: sub.id,
+        paid: false,
+        paidAt: null,
         createdAt: nowISO(),
         updatedAt: nowISO()
       };
@@ -546,6 +565,8 @@
         paymentMethod: sub.paymentMethod,
         installment: null,
         subscriptionId: sub.id,
+        paid: false,
+        paidAt: null,
         createdAt: nowISO(),
         updatedAt: nowISO()
       };
@@ -760,17 +781,6 @@
     return Array.from(set).sort().reverse();
   }
 
-  function getTotalBalance(includeSubscriptions) {
-    let income = 0;
-    let expense = 0;
-    for (const t of state.transactions) {
-      if (t.subscriptionId && includeSubscriptions !== true) continue;
-      if (t.type === 'receita') income += t.amount;
-      else expense += t.amount;
-    }
-    return round2(income - expense);
-  }
-
   /* ---------- exportação ---------- */
   function csvCell(value) {
     const s = String(value == null ? '' : value);
@@ -778,7 +788,7 @@
   }
 
   function transactionsToCSV(list) {
-    const rows = [['Data', 'Descrição', 'Categoria', 'Tipo', 'Forma de pagamento', 'Parcelas', 'Valor', 'Observações']];
+    const rows = [['Data', 'Descrição', 'Categoria', 'Tipo', 'Forma de pagamento', 'Parcelas', 'Status', 'Valor', 'Observações']];
     const paymentLabels = { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'PIX', transferencia: 'Transferência', outro: 'Outro' };
     const sorted = list.slice().sort((a, b) => a.date.localeCompare(b.date));
     for (const t of sorted) {
@@ -790,6 +800,7 @@
         t.type === 'receita' ? 'Receita' : 'Despesa',
         paymentLabels[t.paymentMethod] || 'Outro',
         t.installment ? `${t.installment.current}/${t.installment.total}` : '',
+        t.type === 'receita' ? '' : (t.paid ? 'Paga' : 'Pendente'),
         (t.type === 'receita' ? '' : '-') + t.amount.toFixed(2).replace('.', ','),
         t.notes || ''
       ]);
@@ -819,6 +830,8 @@
         paymentMethod,
         installment: null,
         subscriptionId: null,
+        paid: false,
+        paidAt: null,
         createdAt: nowISO(), updatedAt: nowISO()
       });
     };
@@ -848,6 +861,8 @@
           paymentMethod: 'credito',
           installment: { current: i + 1, total: 3 },
           subscriptionId: null,
+          paid: false,
+          paidAt: null,
           createdAt: nowISO(), updatedAt: nowISO()
         });
       }
@@ -925,7 +940,6 @@
     getYearSummary,
     getRecent,
     getAllMonths,
-    getTotalBalance,
     transactionsToCSV,
     exportCSV,
     exportJSON,

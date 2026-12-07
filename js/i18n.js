@@ -12,6 +12,7 @@
     /* ---------- Navegação / UI geral ---------- */
     'nav.dashboard':       { 'pt-BR': 'Visão geral', 'en-US': 'Overview', 'es-ES': 'Resumen' },
     'nav.transactions':    { 'pt-BR': 'Lançamentos', 'en-US': 'Transactions', 'es-ES': 'Movimientos' },
+    'nav.credit':          { 'pt-BR': 'Cartão de crédito', 'en-US': 'Credit card', 'es-ES': 'Tarjeta de crédito' },
     'nav.budget':          { 'pt-BR': 'Orçamento', 'en-US': 'Budget', 'es-ES': 'Presupuesto' },
     'nav.subscriptions':   { 'pt-BR': 'Assinaturas', 'en-US': 'Subscriptions', 'es-ES': 'Suscripciones' },
     'nav.reports':         { 'pt-BR': 'Relatórios', 'en-US': 'Reports', 'es-ES': 'Informes' },
@@ -67,12 +68,19 @@
     'status.ended':        { 'pt-BR': 'Encerrada', 'en-US': 'Ended', 'es-ES': 'Finalizada' },
     'status.scheduled':    { 'pt-BR': 'Agendada', 'en-US': 'Scheduled', 'es-ES': 'Programada' },
     'status.disconnected': { 'pt-BR': 'Não conectado', 'en-US': 'Not connected', 'es-ES': 'No conectado' },
+    'status.paid':         { 'pt-BR': 'Paga', 'en-US': 'Paid', 'es-ES': 'Pagada' },
+    'status.pending':      { 'pt-BR': 'Pendente', 'en-US': 'Pending', 'es-ES': 'Pendiente' },
+    'field.paid':          { 'pt-BR': 'Marcar como paga', 'en-US': 'Mark as paid', 'es-ES': 'Marcar como pagada' },
+    'credit.title':        { 'pt-BR': 'Compras no cartão', 'en-US': 'Card purchases', 'es-ES': 'Compras con tarjeta' },
+    'credit.new':          { 'pt-BR': 'Nova compra', 'en-US': 'New purchase', 'es-ES': 'Nueva compra' },
+    'credit.total':        { 'pt-BR': 'Total no cartão', 'en-US': 'Card total', 'es-ES': 'Total en tarjeta' },
+    'credit.paid_total':   { 'pt-BR': 'Já pago', 'en-US': 'Paid', 'es-ES': 'Pagado' },
+    'credit.pending_total': { 'pt-BR': 'Pendente', 'en-US': 'Pending', 'es-ES': 'Pendiente' },
 
     /* ---------- Dashboard / Resumo ---------- */
     'dash.monthly_balance': { 'pt-BR': 'Saldo do mês', 'en-US': 'Monthly balance', 'es-ES': 'Saldo del mes' },
     'dash.income':         { 'pt-BR': 'Receitas', 'en-US': 'Income', 'es-ES': 'Ingresos' },
     'dash.expense':        { 'pt-BR': 'Despesas', 'en-US': 'Expenses', 'es-ES': 'Gastos' },
-    'dash.total_balance':  { 'pt-BR': 'Saldo acumulado', 'en-US': 'Total balance', 'es-ES': 'Saldo acumulado' },
     'dash.savings_rate':   { 'pt-BR': 'Taxa de poupança', 'en-US': 'Savings rate', 'es-ES': 'Tasa de ahorro' },
     'dash.credit_total':   { 'pt-BR': 'Cartão de crédito', 'en-US': 'Credit card', 'es-ES': 'Tarjeta de crédito' },
     'dash.installments':   { 'pt-BR': 'Parcelas no mês', 'en-US': 'Installments this month', 'es-ES': 'Cuotas del mes' },
