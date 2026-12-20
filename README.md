@@ -29,26 +29,6 @@ App de controle financeiro pessoal que roda no navegador e sincroniza dados na n
 - **Parcelas:** ao lançar uma compra parcelada, o app cria automaticamente uma entrada por mês com o marcador `(1/3)`, `(2/3)` etc. O filtro **Parceladas** isola essas compras, e cada parcela pode ser marcada como paga individualmente.
 - **Assinaturas:** cadastre contas recorrentes em **Assinaturas** com valor mensal, dia do mês, início e fim opcional. Os lançamentos são gerados a partir do mês de início, sem retroatividade, e aparecem resumidos em Lançamentos (os detalhes ficam na aba Assinaturas).
 
-## Como abrir
-
-1. Dê dois cliques em **`iniciar.bat`**.
-2. O app abre em `http://localhost:8080`.
-3. Mantenha a janela do servidor aberta enquanto usa o app.
-
-O `iniciar.bat` chama o `servidor.ps1`, um servidor local em PowerShell que não exige instalação nem permissões de administrador. Se o PowerShell estiver bloqueado na sua máquina, use qualquer servidor estático na pasta do projeto, por exemplo:
-
-```bat
-py -m http.server 8080
-```
-
-ou
-
-```bat
-npx serve -l 8080
-```
-
-> **Importante:** abra por `http://localhost:8080`, não com duplo clique no `index.html`.
-
 ## Configurar a sincronização (Firebase)
 
 A sincronização usa Firebase (Firestore + Auth). É gratuita e funciona em qualquer domínio.
@@ -154,45 +134,6 @@ O backup JSON é versionado e independente de plataforma:
 ```
 
 Valores monetários são números em reais. Datas de lançamento usam `AAAA-MM-DD`. O campo `updatedAt` é usado na detecção de conflitos.
-
-## Versão Desktop (Windows)
-
-O projeto inclui uma versão desktop para Windows usando **Tauri v2**, que empacota o app web como um programa nativo.
-
-### Compilar
-
-Pré-requisitos:
-- Rust (rustup): https://rustup.rs/
-- Tauri CLI: `cargo install tauri-cli`
-
-```bash
-cargo tauri build
-```
-
-Os instaladores serão gerados em:
-- `src-tauri/target/release/bundle/nsis/` → `.exe` (instalador)
-- `src-tauri/target/release/bundle/msi/` → `.msi`
-
-### Desenvolvimento
-
-```bash
-cargo tauri dev
-```
-
-### Notas
-- A versão desktop usa o mesmo código web (HTML/CSS/JS)
-- A pasta `frontend/` é gerada automaticamente a partir dos arquivos do app web
-- O Firebase Auth funciona via WebView2 no desktop
-- Os dados são salvos localmente via localStorage (mesmo que no navegador)
-
-## Portar para um programa Windows
-
-A separação foi pensada para facilitar a portabilidade:
-
-- **Interface:** `index.html`, `css/` e `js/app.js` podem rodar dentro de WebView2 (WinUI/WPF), Electron ou Tauri sem grandes mudanças.
-- **Dados:** `js/store.js` concentra o modelo e as regras. Na versão desktop, troque o `localStorage` por um arquivo em `%APPDATA%\Vertice\vertice.json`, mantendo o mesmo JSON e a mesma versão de esquema.
-- **Firebase:** `js/firebase.js` usa o SDK compat. Em um app desktop, o fluxo de autenticação pode usar o navegador padrão (loopback) ou o WebView2 integrado.
-- **Migração:** importe o JSON exportado pelo app web para começar a versão desktop com os mesmos dados.
 
 ## Privacidade
 
