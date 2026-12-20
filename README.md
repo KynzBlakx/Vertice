@@ -1,4 +1,4 @@
-# Finanças Pessoais
+# Vértice
 
 App de controle financeiro pessoal que roda no navegador e sincroniza dados na nuvem via Firebase. Não precisa de instalação, build ou banco de dados: os dados ficam no navegador e sincronizam automaticamente entre dispositivos.
 
@@ -24,10 +24,10 @@ App de controle financeiro pessoal que roda no navegador e sincroniza dados na n
 ## Cartão, parcelas e assinaturas
 
 - **Forma de pagamento:** cada lançamento pode ser marcado como dinheiro, débito, crédito, PIX, transferência ou outro.
-- **Cartão de crédito:** a seção **Cartão de crédito** na barra lateral permite cadastrar cada compra separadamente. Os valores continuam aparecendo na visão geral e em Lançamentos. Use o filtro **Cartão de crédito** em Lançamentos para ver apenas essas compras.
+- **Cartão de crédito:** a seção **Cartão de crédito** na barra lateral permite cadastrar cada compra separadamente e é onde elas ficam detalhadas. Em Lançamentos (e nos últimos lançamentos da visão geral) as compras aparecem resumidas em uma linha com o total do cartão; os valores continuam somando nos totais do mês.
 - **Pago/pendente:** toda despesa pode ser marcada como paga, inclusive no cartão. O status serve para controle e não altera os totais do mês.
 - **Parcelas:** ao lançar uma compra parcelada, o app cria automaticamente uma entrada por mês com o marcador `(1/3)`, `(2/3)` etc. O filtro **Parceladas** isola essas compras, e cada parcela pode ser marcada como paga individualmente.
-- **Assinaturas:** cadastre contas recorrentes em **Assinaturas** com valor mensal, dia do mês, início e fim opcional. Os lançamentos são gerados a partir do mês de início, sem retroatividade.
+- **Assinaturas:** cadastre contas recorrentes em **Assinaturas** com valor mensal, dia do mês, início e fim opcional. Os lançamentos são gerados a partir do mês de início, sem retroatividade, e aparecem resumidos em Lançamentos (os detalhes ficam na aba Assinaturas).
 
 ## Como abrir
 
@@ -55,7 +55,7 @@ A sincronização usa Firebase (Firestore + Auth). É gratuita e funciona em qua
 
 ### Passo a passo
 
-1. Acesse [console.firebase.google.com](https://console.firebase.google.com/) e crie um projeto (ex.: `Financas Pessoais`).
+1. Acesse [console.firebase.google.com](https://console.firebase.google.com/) e crie um projeto (ex.: `Vértice`).
 2. Em **Authentication → Sign-in method**, ative **Google**.
 3. Em **Firestore Database**, crie um banco de dados (modo produção).
 4. Em **Project Settings → General**, role até **Your apps** e clique em **</>** (Web).
@@ -128,7 +128,7 @@ O backup JSON é versionado e independente de plataforma:
 
 ```json
 {
-  "app": "financas-pessoais",
+  "app": "vertice",
   "version": 1,
   "updatedAt": "2026-11-27T12:00:00.000Z",
   "deviceId": "dev_...",
@@ -190,7 +190,7 @@ cargo tauri dev
 A separação foi pensada para facilitar a portabilidade:
 
 - **Interface:** `index.html`, `css/` e `js/app.js` podem rodar dentro de WebView2 (WinUI/WPF), Electron ou Tauri sem grandes mudanças.
-- **Dados:** `js/store.js` concentra o modelo e as regras. Na versão desktop, troque o `localStorage` por um arquivo em `%APPDATA%\FinancasPessoais\financas.json`, mantendo o mesmo JSON e a mesma versão de esquema.
+- **Dados:** `js/store.js` concentra o modelo e as regras. Na versão desktop, troque o `localStorage` por um arquivo em `%APPDATA%\Vertice\vertice.json`, mantendo o mesmo JSON e a mesma versão de esquema.
 - **Firebase:** `js/firebase.js` usa o SDK compat. Em um app desktop, o fluxo de autenticação pode usar o navegador padrão (loopback) ou o WebView2 integrado.
 - **Migração:** importe o JSON exportado pelo app web para começar a versão desktop com os mesmos dados.
 

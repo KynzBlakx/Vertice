@@ -1,6 +1,6 @@
 {
-  "name": "financas-pessoais",
-  "version": "1.2.0",
+  "name": "vertice",
+  "version": "4.2",
   "description": "Controle financeiro pessoal - versão desktop (alpha)",
   "main": "main.js",
   "scripts": {
@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "com.kynzblakx.financas-pessoais",
-    "productName": "Finanças Pessoais",
+    "productName": "Vértice",
     "directories": {
       "output": "dist"
     },
@@ -28,7 +28,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "../../icon.ico"
+      "icon": "../../src-tauri/icons/icon.ico"
     },
     "nsis": {
       "oneClick": false,

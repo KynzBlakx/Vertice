@@ -1,5 +1,5 @@
 /* ============================================================
-   Finanças Pessoais — Store
+   Vértice — Store
    Dados 100% locais (localStorage). O mesmo JSON é usado no Drive.
    ============================================================ */
 (function (global) {
@@ -211,7 +211,7 @@
 
     const updatedAt = (typeof raw.updatedAt === 'string' && !isNaN(Date.parse(raw.updatedAt))) ? raw.updatedAt : nowISO();
     return {
-      app: 'financas-pessoais',
+      app: 'vertice',
       version: VERSION,
       updatedAt,
       deviceId: typeof raw.deviceId === 'string' && raw.deviceId ? raw.deviceId : uid('dev'),
@@ -908,7 +908,7 @@
     return { count: state.transactions.length };
   }
 
-  global.FinancasStore = {
+  global.VerticeStore = {
     VERSION,
     STORAGE_KEY,
     get,

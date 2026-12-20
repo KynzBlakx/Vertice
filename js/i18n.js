@@ -1,5 +1,5 @@
 /* ============================================================
-   Finanças Pessoais — i18n (JS único, síncrono, sem build)
+   Vértice — i18n (JS único, síncrono, sem build)
    ============================================================ */
 (function (global) {
   'use strict';
@@ -145,7 +145,7 @@
     'msg.type_confirm':    { 'pt-BR': 'Para confirmar, digite APAGAR', 'en-US': 'To confirm, type DELETE', 'es-ES': 'Para confirmar, escriba BORRAR' },
     'msg.sidebar_note':    { 'pt-BR': 'Seus dados ficam neste navegador e na nuvem (Firebase).', 'en-US': 'Your data stays in this browser and in the cloud (Firebase).', 'es-ES': 'Sus datos permanecen en este navegador y en la nube (Firebase).' },
     'msg.account_settings':  { 'pt-BR': 'Abrir configurações da conta', 'en-US': 'Open account settings', 'es-ES': 'Abrir configuración de la cuenta' },
-    'app.name':          { 'pt-BR': 'Finanças Pessoais', 'en-US': 'Personal Finance', 'es-ES': 'Finanzas Personales' },
+    'app.name':          { 'pt-BR': 'Vértice', 'en-US': 'Vértice', 'es-ES': 'Vértice' },
     'drive.syncing':     { 'pt-BR': 'Sincronizando…', 'en-US': 'Syncing…', 'es-ES': 'Sincronizando…' },
     'drive.connecting':  { 'pt-BR': 'Conectando…', 'en-US': 'Connecting…', 'es-ES': 'Conectando…' },
     'drive.error':       { 'pt-BR': 'Erro no Drive', 'en-US': 'Drive error', 'es-ES': 'Error en Drive' },
@@ -305,7 +305,7 @@
 
   setLanguage(detectLanguage());
 
-  global.FinancasI18n = {
+  global.VerticeI18n = {
     t,
     getLanguage,
     setLanguage,

@@ -1,13 +1,13 @@
 /* ============================================================
-   Finanças Pessoais — interface
+   Vértice — interface
    ============================================================ */
 (function () {
   'use strict';
 
-  const Store = window.FinancasStore;
-  const Charts = window.FinancasCharts;
-  const Drive = window.FinancasDrive;
-  const I18n = window.FinancasI18n;
+  const Store = window.VerticeStore;
+  const Charts = window.VerticeCharts;
+  const Drive = window.VerticeDrive;
+  const I18n = window.VerticeI18n;
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
@@ -128,7 +128,7 @@
     const btn = $('#btn-theme');
     if (btn) btn.innerHTML = icon(resolved === 'dark' ? 'sun' : 'moon');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = resolved === 'dark' ? '#0b1020' : '#4f46e5';
+    if (meta) meta.content = resolved === 'dark' ? '#0a0a0a' : '#4f46e5';
     $$('.theme-choice').forEach((el) => el.classList.toggle('is-active', el.dataset.themeChoice === theme));
     applyGlassSettings();
   }
@@ -255,7 +255,7 @@
     $('#month-picker').style.display = ui.view === 'settings' ? 'none' : '';
     $$('.nav-item').forEach((b) => b.classList.toggle('is-active', b.dataset.view === ui.view));
     $$('.view').forEach((v) => { v.hidden = v.id !== `view-${ui.view}`; });
-    document.title = `${titles[ui.view] || I18n.t('nav.dashboard')} · ${I18n.t('app.name') || 'Finanças Pessoais'}`;
+    document.title = `${titles[ui.view] || I18n.t('nav.dashboard')} · ${I18n.t('app.name') || 'Vértice'}`;
   }
   function setView(view) {
     ui.view = view;
@@ -350,7 +350,7 @@
     const series = Store.getSeries(ui.month, 6);
     const budgetItems = budget.items.filter((i) => i.budget > 0);
     const hasAny = state.transactions.length > 0;
-    const recent = s.transactions.slice(0, 6);
+    const recent = s.transactions.filter((t) => !isGroupedTx(t)).slice(0, 6);
     const credit = creditSummary(s.transactions);
     const subsInfo = activeSubscriptionsTotal(ui.month);
 
@@ -451,9 +451,17 @@
       budgetHtml = emptyState('target', 'Nenhum orçamento definido', 'Defina limites por categoria e acompanhe quanto ainda pode gastar.', `<button class="btn btn-soft btn-sm" data-go="budget">${icon('target')}Definir orçamento</button>`);
     }
 
+    const monthHas = s.count > 0;
     const recentHtml = recent.length
       ? `<div class="tx-list">${recent.map(txRow).join('')}</div>`
-      : emptyState('receipt', 'Nenhum lançamento neste mês', 'Adicione sua primeira receita ou despesa para começar.', `<button class="btn btn-primary btn-sm" data-action="new">${icon('plus')}Novo lançamento</button>`);
+      : emptyState(
+          'receipt',
+          monthHas ? 'Só cartão e assinaturas' : 'Nenhum lançamento neste mês',
+          monthHas
+            ? 'As compras no cartão de crédito e as assinaturas ficam nas abas próprias.'
+            : 'Adicione sua primeira receita ou despesa para começar.',
+          monthHas ? '' : `<button class="btn btn-primary btn-sm" data-action="new">${icon('plus')}Novo lançamento</button>`
+        );
 
     html += `<div class="dash-grid">
       <article class="card col-5">
@@ -465,10 +473,10 @@
       </article>
       <article class="card col-7">
         <div class="card-head">
-          <div><div class="card-title">Receitas x Despesas</div><div class="card-sub">Últimos 6 meses</div></div>
-          <div class="chart-legend"><span><i style="background:var(--green)"></i>Receitas</span><span><i style="background:var(--red)"></i>Despesas</span></div>
+          <div><div class="card-title">Últimos lançamentos</div><div class="card-sub">${monthName(ui.month)}</div></div>
+          <button class="card-link" data-go="transactions">Ver todos</button>
         </div>
-        ${barsHtml}
+        ${recentHtml}
       </article>
       <article class="card col-4">
         <div class="card-head">
@@ -479,10 +487,10 @@
       </article>
       <article class="card col-8">
         <div class="card-head">
-          <div><div class="card-title">Últimos lançamentos</div><div class="card-sub">${monthName(ui.month)}</div></div>
-          <button class="card-link" data-go="transactions">Ver todos</button>
+          <div><div class="card-title">Receitas x Despesas</div><div class="card-sub">Últimos 6 meses</div></div>
+          <div class="chart-legend"><span><i style="background:var(--green)"></i>Receitas</span><span><i style="background:var(--red)"></i>Despesas</span></div>
         </div>
-        ${recentHtml}
+        ${barsHtml}
       </article>
     </div>`;
 
@@ -551,6 +559,12 @@
       }
       return true;
     });
+  }
+
+  // Compras no cartão e lançamentos de assinatura são detalhados nas abas
+  // próprias (Cartão de crédito / Assinaturas), não na lista geral.
+  function isGroupedTx(t) {
+    return t.paymentMethod === 'credito' || !!t.subscriptionId;
   }
 
   function renderTransactions(root) {
@@ -647,7 +661,7 @@
     $('#tx-export').onclick = () => {
       const list = filteredTransactions();
       if (!list.length) { toast('Não há lançamentos para exportar com esses filtros.', 'info'); return; }
-      download(`financas-${ui.month}${ui.txFilter.search ? '-filtrado' : ''}.csv`, Store.transactionsToCSV(list), 'text/csv');
+      download(`vertice-${ui.month}${ui.txFilter.search ? '-filtrado' : ''}.csv`, Store.transactionsToCSV(list), 'text/csv');
       toast('CSV exportado.', 'success');
     };
     renderTxList();
@@ -686,7 +700,50 @@
       return;
     }
 
-    const rows = list.map((t) => {
+    // Linhas resumo: cartão de crédito e assinaturas ficam detalhados nas abas próprias.
+    const sumBy = (items, type) => items.filter((t) => t.type === type).reduce((a, b) => a + b.amount, 0);
+    const amountsFor = (items) => {
+      const exp = sumBy(items, 'despesa');
+      const inc = sumBy(items, 'receita');
+      return `${exp > 0 ? `<span class="amount-expense">− ${money(exp)}</span>` : ''}${inc > 0 ? `<span class="amount-income">+ ${money(inc)}</span>` : ''}`;
+    };
+    const groupRow = (opts) => `<tr class="tx-group-row" data-go-view="${opts.view}">
+      <td colspan="7">
+        <div class="tx-group">
+          <span class="tx-avatar">${opts.emoji}</span>
+          <span class="tx-group-info">
+            <span class="tx-desc">${esc(opts.label)}</span>
+            <span class="tx-meta">${esc(opts.meta)}</span>
+          </span>
+          <span class="tx-group-amounts">${opts.amounts}</span>
+          <span class="tx-group-link">Ver detalhes</span>
+        </div>
+      </td>
+    </tr>`;
+
+    const groupedRows = [];
+    const creditItems = list.filter((t) => t.paymentMethod === 'credito');
+    if (creditItems.length) {
+      groupedRows.push(groupRow({
+        view: 'credit',
+        emoji: '💳',
+        label: 'Cartão de crédito',
+        meta: `${creditItems.length} compra(s) no mês`,
+        amounts: amountsFor(creditItems)
+      }));
+    }
+    const subItems = list.filter((t) => !!t.subscriptionId);
+    if (subItems.length) {
+      groupedRows.push(groupRow({
+        view: 'subscriptions',
+        emoji: '🔁',
+        label: 'Assinaturas',
+        meta: `${subItems.length} lançamento(s) recorrente(s)`,
+        amounts: amountsFor(subItems)
+      }));
+    }
+
+    const rows = list.filter((t) => !isGroupedTx(t)).map((t) => {
       const cat = Store.categoryById(t.categoryId) || { name: 'Outros', icon: '📦', color: '#94a3b8' };
       const pm = t.paymentMethod || 'outro';
       const payBadge = pm !== 'outro' ? `<span class="payment-badge ${pm}">${PAYMENT_LABELS[pm]}</span>` : '<span class="muted">—</span>';
@@ -710,9 +767,12 @@
 
     listEl.innerHTML = `<div class="table-wrap"><table class="table table-compact">
       <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Pagamento</th><th>Status</th><th class="num">Valor</th><th class="actions-cell"></th></tr></thead>
-      <tbody>${rows}</tbody>
+      <tbody>${groupedRows.join('')}${rows}</tbody>
     </table></div>`;
 
+    listEl.querySelectorAll('[data-go-view]').forEach((row) => {
+      row.onclick = () => setView(row.dataset.goView);
+    });
     listEl.querySelectorAll('[data-edit]').forEach((btn) => {
       btn.onclick = () => openTransactionModal(Store.getTransaction(btn.dataset.edit));
     });
@@ -790,7 +850,7 @@
       <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Status</th><th class="num">Valor</th><th class="actions-cell"></th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>` : emptyState('card', 'Nenhuma compra no cartão neste mês', 'Cadastre cada compra separadamente para acompanhar o que já foi pago e o que ainda falta.', `<button class="btn btn-primary btn-sm" id="credit-empty-new">${icon('plus')}Nova compra</button>`)}
-    <div class="note" style="margin-top:16px">${icon('info')}<span>As compras do cartão continuam aparecendo em Lançamentos e na visão geral. Marcar como paga muda apenas o controle de status, sem alterar os totais.</span></div>`;
+    <div class="note" style="margin-top:16px">${icon('info')}<span>As compras do cartão aparecem resumidas em Lançamentos e continuam somando na visão geral. Marcar como paga muda apenas o controle de status, sem alterar os totais.</span></div>`;
 
     const newBtn = $('#credit-new');
     if (newBtn) newBtn.onclick = () => openCreditPurchaseModal();
@@ -1344,7 +1404,7 @@
     </tr>`).join('');
 
     root.innerHTML = `<div class="print-only">
-      <h1>Finanças Pessoais</h1>
+      <h1>Vértice</h1>
       <p>Relatório de ${monthName(ui.month)} · gerado em ${dateBR(Store.todayISO())}</p>
     </div>
     <div class="report-head">
@@ -1440,7 +1500,7 @@
     }
     $('#rep-csv').onclick = () => {
       if (!s.count) { toast('Não há lançamentos para exportar neste mês.', 'info'); return; }
-      download(`financas-${ui.month}.csv`, Store.exportCSV(ui.month), 'text/csv');
+      download(`vertice-${ui.month}.csv`, Store.exportCSV(ui.month), 'text/csv');
       toast('CSV do mês exportado.', 'success');
     };
     $('#rep-print').onclick = () => window.print();
@@ -1609,7 +1669,7 @@ service cloud.firestore {
       </section>
 
       <section class="card settings-card">
-        <div class="card-head"><div><h2>Sobre</h2><p class="card-sub">Finanças Pessoais · versão 1.9</p></div></div>
+        <div class="card-head"><div><h2>Sobre</h2><p class="card-sub">Vértice · versão 4.2</p></div></div>
         <dl class="kv">
           <dt>Lançamentos</dt><dd>${state.transactions.length}</dd>
           <dt>Assinaturas</dt><dd>${state.subscriptions.length}</dd>
@@ -1703,12 +1763,12 @@ service cloud.firestore {
 
     /* backup */
     $('#data-export-json').onclick = () => {
-      download(`financas-backup-${Store.todayISO()}.json`, Store.exportJSON());
+      download(`vertice-backup-${Store.todayISO()}.json`, Store.exportJSON());
       toast('Backup JSON exportado.', 'success');
     };
     $('#data-export-csv').onclick = () => {
       if (!state.transactions.length) { toast('Ainda não há lançamentos para exportar.', 'info'); return; }
-      download(`financas-completo-${Store.todayISO()}.csv`, Store.exportCSV(null), 'text/csv');
+      download(`vertice-completo-${Store.todayISO()}.csv`, Store.exportCSV(null), 'text/csv');
       toast('Planilha CSV exportada.', 'success');
     };
     $('#data-import').onclick = () => $('#file-import').click();

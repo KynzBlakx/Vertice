@@ -1,13 +1,13 @@
 [package]
-name = "financas-pessoais"
-version = "1.8"
+name = "vertice"
+version = "4.2"
 description = "Controle financeiro pessoal - versão desktop (alpha)"
 authors = ["KynzBlakx"]
 license = "MIT"
 edition = "2021"
 
 [lib]
-name = "financas_pessoais_lib"
+name = "vertice_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

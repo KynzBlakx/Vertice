@@ -1,5 +1,5 @@
 /* ============================================================
-   Finanças Pessoais — gráficos SVG (sem dependências)
+   Vértice — gráficos SVG (sem dependências)
    ============================================================ */
 (function (global) {
   'use strict';
@@ -99,5 +99,5 @@
     el.innerHTML = svg;
   }
 
-  global.FinancasCharts = { donut, bars };
+  global.VerticeCharts = { donut, bars };
 })(window);

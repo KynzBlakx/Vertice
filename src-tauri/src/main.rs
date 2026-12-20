@@ -4,5 +4,5 @@
 mod lib;
 
 fn main() {
-    financas_pessoais_lib::run()
+    vertice_lib::run()
 }

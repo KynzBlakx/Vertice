@@ -1,4 +1,4 @@
-# Servidor local do Finanças Pessoais
+# Servidor local do Vértice
 # Usa TcpListener (sem admin e sem dependências) e abre o navegador.
 $ErrorActionPreference = 'Stop'
 
@@ -32,7 +32,7 @@ try {
 }
 
 Write-Host ""
-Write-Host "Financas Pessoais rodando em $url" -ForegroundColor Green
+Write-Host "Vertice rodando em $url" -ForegroundColor Green
 Write-Host "Pressione Ctrl+C para encerrar."
 Write-Host ""
 try { Start-Process $url } catch { Write-Host "Abra manualmente: $url" }

@@ -1,11 +1,11 @@
 /* ============================================================
-   Finanças Pessoais — Firebase (Auth + Firestore)
+   Vértice — Firebase (Auth + Firestore)
    Sincronização em tempo real entre dispositivos.
    ============================================================ */
 (function (global) {
   'use strict';
 
-  const Store = global.FinancasStore;
+  const Store = global.VerticeStore;
   const LS_CONFIG = 'financas.firebase.config';
   const LS_USER = 'financas.firebase.user';
   const LS_LASTSYNC = 'financas.firebase.lastSync';
@@ -277,7 +277,7 @@
   // ... (rest of module)
 
   // Add to public API:
-  global.FinancasFirebase = {
+  global.VerticeFirebase = {
     FILE_NAME,
     configure,
     start,
@@ -315,5 +315,5 @@
   };
 
   // Alias for compatibility
-  global.FinancasDrive = global.FinancasFirebase;
+  global.VerticeDrive = global.VerticeFirebase;
 })(window);
