@@ -190,6 +190,13 @@
       const remoteUpdatedAt = data.state.updatedAt;
       const localUpdatedAt = Store.get().updatedAt;
       if (remoteUpdatedAt === localUpdatedAt) return;
+      const remoteTime = Date.parse(remoteUpdatedAt) || 0;
+      const localTime = Date.parse(localUpdatedAt) || 0;
+      if (remoteTime <= localTime) {
+        // A cópia local é mais nova: reenvia em vez de sobrescrever.
+        scheduleSync(300);
+        return;
+      }
       // Remote is newer — apply
       try {
         const normalized = Store.normalizeState(data.state);

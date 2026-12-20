@@ -997,6 +997,7 @@
             ui.month = dateValue.slice(0, 7);
             modalOnClose = null;
             closeModal();
+            render();
             toast(editing ? 'Lançamento atualizado.' : installmentsCount > 1 ? `${installmentsCount} parcelas adicionadas.` : (lockPayment ? 'Compra adicionada ao cartão.' : 'Lançamento adicionado.'), 'success');
           } catch (err) {
             toast(err.message, 'error');
@@ -1669,7 +1670,7 @@ service cloud.firestore {
       </section>
 
       <section class="card settings-card">
-        <div class="card-head"><div><h2>Sobre</h2><p class="card-sub">Vértice · versão 4.2</p></div></div>
+        <div class="card-head"><div><h2>Sobre</h2><p class="card-sub">Vértice · versão 4.3</p></div></div>
         <dl class="kv">
           <dt>Lançamentos</dt><dd>${state.transactions.length}</dd>
           <dt>Assinaturas</dt><dd>${state.subscriptions.length}</dd>
